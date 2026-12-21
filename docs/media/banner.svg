@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="336" viewBox="0 0 1200 336" role="img" aria-labelledby="title">
+  <title id="title">Личные визитки на iOS и Android</title>
+  <defs>
+    <linearGradient id="red" x2="1" y2="1">
+      <stop stop-color="#f31740"/><stop offset="1" stop-color="#ae0023"/>
+    </linearGradient>
+    <linearGradient id="leather" x2="1" y2="0">
+      <stop stop-color="#303137"/><stop offset="1" stop-color="#141519"/>
+    </linearGradient>
+    <pattern id="lines" width="11" height="11" patternUnits="userSpaceOnUse" patternTransform="rotate(-32)">
+      <path d="M1 0V11" stroke="#fff" opacity=".14"/>
+    </pattern>
+  </defs>
+  <rect width="1200" height="336" rx="28" fill="#f2f3f7"/>
+  <g font-family="Arial, Helvetica, sans-serif">
+    <text x="68" y="106" fill="#c40028" font-size="21" font-weight="700" letter-spacing="3">iOS  /  ANDROID</text>
+    <g fill="#1d2023" font-size="63" font-weight="700" letter-spacing="-2">
+      <text x="65" y="177">Ваши визитки</text>
+      <text x="65" y="245">под рукой.</text>
+    </g>
+    <g transform="translate(685,39)">
+      <rect x="3" y="42" width="388" height="222" rx="23" transform="rotate(-11 197 153)" fill="#c5cad6"/>
+      <rect x="16" y="32" width="388" height="222" rx="23" transform="rotate(6 210 143)" fill="#fff" stroke="#dbdee7"/>
+      <g transform="rotate(-4 215 147)">
+        <rect x="23" y="22" width="388" height="222" rx="23" fill="url(#red)"/>
+        <path d="M250 22H388Q411 22 411 45V187Z" fill="url(#lines)"/>
+        <g fill="white">
+          <circle cx="65" cy="58" r="8"/>
+          <path d="M51 79Q51 66 65 69Q79 66 79 79Z"/>
+          <text x="50" y="118" font-size="27" font-weight="700">Алиса Морозова</text>
+          <text x="50" y="146" font-size="18">Арт-директор · Форма</text>
+        </g>
+      </g>
+      <path d="M-5 222Q-5 195 25 193L400 170Q435 168 435 201V304H-5Z" fill="url(#leather)"/>
+      <path d="M7 302V224Q7 207 25 205L400 182Q423 180 423 201V304" stroke="#ffffff" stroke-opacity=".25" stroke-dasharray="5 6" fill="none"/>
+      <rect x="189" y="241" width="48" height="6" rx="3" fill="#c4c6cf"/>
+    </g>
+  </g>
+</svg>

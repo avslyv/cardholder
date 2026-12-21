@@ -1,0 +1,74 @@
+@startuml
+skinparam monochrome true
+skinparam classBackgroundColor white
+skinparam classHeaderBackgroundColor white
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam dpi 210
+skinparam linetype ortho
+skinparam nodesep 35
+skinparam ranksep 46
+hide circle
+hide empty methods
+entity users {
+  * id : uuid <<PK>>
+  --
+  * email : varchar(254) <<UQ>>
+  * password_hash : text
+    recovery_code_hash : bytea
+}
+entity cards {
+  * id : uuid <<PK>>
+  --
+  * user_id : uuid <<FK>>
+  * is_personal : boolean
+  * kind : varchar(10)
+  * full_name : varchar(120)
+  * company : varchar(120)
+  * position : varchar(120)
+  * phone : varchar(32)
+  * email : varchar(254)
+  * url : varchar(2048)
+  * address : varchar(512)
+    birthday : date
+  * social_profile : varchar(512)
+  * messenger : varchar(512)
+  * notes : varchar(2000)
+  * icon : varchar(16)
+  * color : varchar(7)
+  * pattern : varchar(16)
+  * finish : varchar(16)
+  * show_contacts : boolean
+    photo_jpeg : bytea
+    photo_version : bytea
+  * created_at : timestamptz
+  * updated_at : timestamptz
+}
+entity sessions {
+  * token_hash : bytea <<PK>>
+  --
+  * user_id : uuid <<FK>>
+  * created_at : timestamptz
+  * expires_at : timestamptz
+}
+entity stacks {
+  * id : uuid <<PK>>
+  --
+  * user_id : uuid <<FK>>
+  * name : varchar(60)
+  * is_favorites : boolean
+  * created_at : timestamptz
+}
+entity stack_cards {
+  * stack_id : uuid <<PK, FK>>
+  * card_id : uuid <<PK, FK>>
+  --
+  * user_id : uuid <<FK>>
+}
+users ||--o{ stacks
+stacks ||--o{ stack_cards
+cards ||--o{ stack_cards
+users ||--o{ cards
+users ||--o{ sessions
+@enduml

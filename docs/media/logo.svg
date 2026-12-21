@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-labelledby="title">
+  <title id="title">Логотип Картхолдера</title>
+  <defs>
+    <linearGradient id="paper" x1="18%" y1="0%" x2="85%" y2="100%">
+      <stop stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#E8EBF2"/>
+    </linearGradient>
+    <linearGradient id="silver" x1="15%" y1="4%" x2="87%" y2="96%">
+      <stop stop-color="#F1F2F6"/>
+      <stop offset="1" stop-color="#99A1B0"/>
+    </linearGradient>
+    <linearGradient id="scarlet" x1="12%" y1="0%" x2="92%" y2="94%">
+      <stop stop-color="#FF1741"/>
+      <stop offset=".68" stop-color="#D6002A"/>
+      <stop offset="1" stop-color="#AA0322"/>
+    </linearGradient>
+    <linearGradient id="carbon" x1="18%" y1="0%" x2="85%" y2="100%">
+      <stop stop-color="#373C41"/>
+      <stop offset=".47" stop-color="#25292D"/>
+      <stop offset="1" stop-color="#121416"/>
+    </linearGradient>
+  </defs>
+  <rect width="1024" height="1024" rx="224" fill="url(#paper)"/>
+  <g transform="translate(127 224.5868) scale(1.3368056)" stroke-width="2">
+    <path d="M59 149 V130 C59 102 79 80 110 75 L448 18 C486 11 511 35 511 69 V287 H59 Z" fill="url(#silver)" stroke="#FFFFFF" stroke-opacity=".36"/>
+    <path d="M30 226 V203 C30 173 51 151 81 146 L478 82 C515 76 542 98 542 132 V313 H30 Z" fill="url(#scarlet)" stroke="#FF6C86" stroke-opacity=".6"/>
+    <path d="M18 344 V274 C18 239 42 211 78 206 L486 150 C525 144 558 169 558 210 V344 C558 381 529 411 491 411 H85 C48 411 18 381 18 344 Z" fill="url(#carbon)" stroke="#FFFFFF" stroke-opacity=".39"/>
+  </g>
+</svg>

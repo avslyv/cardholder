@@ -1,0 +1,3910 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Картхолдер",
+    "version": "1.0.0",
+    "description": "Мобильная визитница для iOS и Android."
+  },
+  "servers": [
+    {
+      "url": "http://127.0.0.1:18080",
+      "description": "Локальный сервер Go"
+    }
+  ],
+  "tags": [
+    {
+      "name": "Аккаунт и сессии",
+      "description": "Регистрация, вход, выдача резервного кода, смена и сброс пароля вместе ограничены 20 попытками за календарную минуту с одного IPv4-адреса или подсети IPv6 /64. За эту минуту каждый экземпляр сервера учитывает до 4096 таких сетей. При достижении предела запрос из новой сети получает 429 даже при первой попытке. Дождитесь окончания срока из Retry-After."
+    },
+    {
+      "name": "Визитки",
+      "description": "Для всех операций владелец определяется по токену. Клиент не передаёт user_id."
+    },
+    {
+      "name": "Стопки",
+      "description": "Одна визитка может входить в несколько стопок владельца. Звёздочка управляет связью с системной стопкой «Избранное»."
+    }
+  ],
+  "security": [
+    {
+      "bearerAuth": []
+    }
+  ],
+  "paths": {
+    "/api/v1/users": {
+      "post": {
+        "tags": [
+          "Аккаунт и сессии"
+        ],
+        "summary": "Зарегистрироваться",
+        "operationId": "register",
+        "description": "POST создаёт пользователя и первую сессию одной операцией. Повтор с тем же адресом вернёт 409. Для следующего входа используйте POST /api/v1/sessions.",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Credentials"
+              },
+              "example": {
+                "email": "postman-anna@example.test",
+                "password": "LocalCard2026!"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Созданы аккаунт и первая сессия.",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/NoStore"
+              },
+              "X-Content-Type-Options": {
+                "$ref": "#/components/headers/NoSniff"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Session"
+                },
+                "example": {
+                  "token": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE",
+                  "email": "postman-anna@example.test"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidInput"
+          },
+          "409": {
+            "$ref": "#/components/responses/EmailTaken"
+          },
+          "413": {
+            "$ref": "#/components/responses/TooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedType"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/Failure"
+          }
+        }
+      }
+    },
+    "/api/v1/sessions": {
+      "post": {
+        "tags": [
+          "Аккаунт и сессии"
+        ],
+        "summary": "Войти",
+        "operationId": "login",
+        "description": "Каждый вход создаёт независимую сессию на семь суток. В примере использован пароль после сброса на шаге 16 в Postman. Сразу после регистрации передайте пароль, с которым создали аккаунт. Другие сессии продолжают действовать.",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Credentials"
+              },
+              "example": {
+                "email": "postman-anna@example.test",
+                "password": "UpdatedCard2026!"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Вход выполнен. Выдан новый токен.",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/NoStore"
+              },
+              "X-Content-Type-Options": {
+                "$ref": "#/components/headers/NoSniff"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Session"
+                },
+                "example": {
+                  "token": "AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI",
+                  "email": "postman-anna@example.test"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidInput"
+          },
+          "401": {
+            "$ref": "#/components/responses/InvalidCredentials"
+          },
+          "413": {
+            "$ref": "#/components/responses/TooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedType"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/Failure"
+          }
+        }
+      }
+    },
+    "/api/v1/sessions/current": {
+      "delete": {
+        "tags": [
+          "Аккаунт и сессии"
+        ],
+        "summary": "Завершить текущую сессию",
+        "operationId": "logout",
+        "description": "DELETE отзывает только переданный токен. Указывать идентификатор аккаунта не требуется. Повтор с тем же токеном вернёт 401.",
+        "responses": {
+          "204": {
+            "description": "Сессия отозвана. Тела ответа нет.",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/NoStore"
+              },
+              "X-Content-Type-Options": {
+                "$ref": "#/components/headers/NoSniff"
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "#/components/responses/Failure"
+          }
+        }
+      }
+    },
+    "/api/v1/cards": {
+      "get": {
+        "tags": [
+          "Визитки"
+        ],
+        "summary": "Получить свои визитки",
+        "operationId": "listCards",
+        "description": "В массиве cards приходят контакты в порядке убывания created_at, затем id. Если владелец создал свою визитку, она возвращается отдельным полем personal_card. Пустая коллекция даёт пустой массив, даже когда личная визитка заполнена.",
+        "responses": {
+          "200": {
+            "description": "Список доступных визиток.",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/NoStore"
+              },
+              "X-Content-Type-Options": {
+                "$ref": "#/components/headers/NoSniff"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CardList"
+                },
+                "examples": {
+                  "created": {
+                    "summary": "После создания",
+                    "value": {
+                      "cards": [
+                        {
+                          "id": "13ab9898-a907-4af5-8b0b-9c3f20ed1f67",
+                          "kind": "person",
+                          "full_name": "Анна Крылова",
+                          "company": "Контур студио",
+                          "position": "Дизайн-лид",
+                          "phone": "+7 (999) 000-12-34",
+                          "email": "a.krylova@example.test",
+                          "url": "https://kontur.example",
+                          "address": "Москва, ул. Садовая, 12",
+                          "birthday": "1996-02-29",
+                          "social_profile": "@anna.art",
+                          "messenger": "Telegram @anna",
+                          "notes": "Позвонить в пятницу.\nОбсудить макет.",
+                          "icon": "palette",
+                          "color": "#2655CC",
+                          "pattern": "waves",
+                          "finish": "matte",
+                          "show_contacts": true,
+                          "created_at": "2026-12-19T10:00:00Z",
+                          "updated_at": "2026-12-19T10:00:00Z"
+                        }
+                      ]
+                    }
+                  },
+                  "edited": {
+                    "summary": "После изменения",
+                    "value": {
+                      "cards": [
+                        {
+                          "id": "13ab9898-a907-4af5-8b0b-9c3f20ed1f67",
+                          "kind": "person",
+                          "full_name": "Анна Крылова",
+                          "company": "Контур студио",
+                          "position": "Арт-директор",
+                          "phone": "",
+                          "email": "a.krylova@example.test",
+                          "url": "https://kontur.example",
+                          "address": "Москва, ул. Садовая, 12",
+                          "birthday": "1996-02-29",
+                          "social_profile": "@anna.art",
+                          "messenger": "Telegram @anna",
+                          "notes": "Макет согласован.",
+                          "icon": "palette",
+                          "color": "#58439E",
+                          "pattern": "rings",
+                          "finish": "metal",
+                          "show_contacts": false,
+                          "created_at": "2026-12-19T10:00:00Z",
+                          "updated_at": "2026-12-19T10:05:00Z"
+                        }
+                      ]
+                    }
+                  },
+                  "empty": {
+                    "summary": "Пустой список",
+                    "value": {
+                      "cards": []
+                    }
+                  },
+                  "company": {
+                    "summary": "Компания без контактного лица",
+                    "value": {
+                      "cards": [
+                        {
+                          "id": "b09b3029-a41d-4cce-b55d-8bc0e82fb2df",
+                          "kind": "company",
+                          "full_name": "",
+                          "company": "Студия Маяк",
+                          "position": "",
+                          "phone": "",
+                          "email": "",
+                          "url": "",
+                          "address": "",
+                          "birthday": "",
+                          "social_profile": "",
+                          "messenger": "",
+                          "notes": "",
+                          "icon": "badge",
+                          "color": "",
+                          "pattern": "waves",
+                          "finish": "plain",
+                          "show_contacts": false,
+                          "created_at": "2026-12-19T10:00:00Z",
+                          "updated_at": "2026-12-19T10:00:00Z"
+                        }
+                      ]
+                    }
+                  },
+                  "merged": {
+                    "summary": "После объединения и повторного входа",
+                    "value": {
+                      "cards": [
+                        {
+                          "id": "13ab9898-a907-4af5-8b0b-9c3f20ed1f67",
+                          "kind": "person",
+                          "full_name": "Анна Крылова",
+                          "company": "Контур студио",
+                          "position": "Арт-директор",
+                          "phone": "",
+                          "email": "a.krylova@example.test",
+                          "url": "https://kontur.example",
+                          "address": "Москва, ул. Садовая, 12",
+                          "birthday": "1996-02-29",
+                          "social_profile": "@anna.art",
+                          "messenger": "Telegram @anna",
+                          "notes": "Макет согласован.",
+                          "icon": "palette",
+                          "color": "#58439E",
+                          "pattern": "rings",
+                          "finish": "metal",
+                          "show_contacts": false,
+                          "created_at": "2026-12-19T10:00:00Z",
+                          "updated_at": "2026-12-19T10:07:00Z"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "#/components/responses/Failure"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Визитки"
+        ],
+        "summary": "Добавить визитку",
+        "operationId": "createCard",
+        "description": "Клиент задаёт id (UUID v4) в JSON до отправки и использует его для всех повторов одного черновика или строки импорта. Сервер определяет владельца по токену. При совпадении владельца, нормализованных полей и is_personal повтор возвращает 201 и текущую визитку без изменений. Если UUID принадлежит другому владельцу или данные отличаются, сервер вернёт 409 card_id_conflict. При создании второй личной визитки с новым или чужим UUID приоритет имеет 409 personal_card_exists. Удаление, включая удаление второй записи при объединении, освобождает UUID. Последующий POST может создать эту визитку заново. Для личной визитки передайте is_personal=true. Изменить этот признак позже нельзя.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CardCreate"
+              },
+              "examples": {
+                "person": {
+                  "summary": "Человек",
+                  "value": {
+                    "id": "13ab9898-a907-4af5-8b0b-9c3f20ed1f67",
+                    "kind": "person",
+                    "full_name": "Анна Крылова",
+                    "company": "Контур студио",
+                    "position": "Дизайн-лид",
+                    "phone": "+7 (999) 000-12-34",
+                    "email": "a.krylova@example.test",
+                    "url": "https://kontur.example",
+                    "address": "Москва, ул. Садовая, 12",
+                    "birthday": "1996-02-29",
+                    "social_profile": "@anna.art",
+                    "messenger": "Telegram @anna",
+                    "notes": "Позвонить в пятницу.\nОбсудить макет.",
+                    "icon": "palette",
+                    "color": "#2655CC",
+                    "pattern": "waves",
+                    "finish": "matte",
+                    "show_contacts": true
+                  }
+                },
+                "company": {
+                  "summary": "Компания без контактного лица",
+                  "value": {
+                    "id": "b09b3029-a41d-4cce-b55d-8bc0e82fb2df",
+                    "kind": "company",
+                    "company": "Студия Маяк"
+                  }
+                },
+                "personal": {
+                  "summary": "Личная визитка в профиле",
+                  "value": {
+                    "id": "648a4d5e-25d5-4db4-bd45-9db48c3c6024",
+                    "is_personal": true,
+                    "full_name": "Ирина",
+                    "company": "Студия Маяк",
+                    "position": "Дизайнер",
+                    "url": "https://mayak.example"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Созданная визитка или совпадающая текущая запись с переданным UUID. Повтор сохраняет даты.",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/NoStore"
+              },
+              "X-Content-Type-Options": {
+                "$ref": "#/components/headers/NoSniff"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Card"
+                },
+                "examples": {
+                  "person": {
+                    "summary": "Человек",
+                    "value": {
+                      "id": "13ab9898-a907-4af5-8b0b-9c3f20ed1f67",
+                      "kind": "person",
+                      "full_name": "Анна Крылова",
+                      "company": "Контур студио",
+                      "position": "Дизайн-лид",
+                      "phone": "+7 (999) 000-12-34",
+                      "email": "a.krylova@example.test",
+                      "url": "https://kontur.example",
+                      "address": "Москва, ул. Садовая, 12",
+                      "birthday": "1996-02-29",
+                      "social_profile": "@anna.art",
+                      "messenger": "Telegram @anna",
+                      "notes": "Позвонить в пятницу.\nОбсудить макет.",
+                      "icon": "palette",
+                      "color": "#2655CC",
+                      "pattern": "waves",
+                      "finish": "matte",
+                      "show_contacts": true,
+                      "created_at": "2026-12-19T10:00:00Z",
+                      "updated_at": "2026-12-19T10:00:00Z"
+                    }
+                  },
+                  "company": {
+                    "summary": "Компания без контактного лица",
+                    "value": {
+                      "id": "b09b3029-a41d-4cce-b55d-8bc0e82fb2df",
+                      "kind": "company",
+                      "full_name": "",
+                      "company": "Студия Маяк",
+                      "position": "",
+                      "phone": "",
+                      "email": "",
+                      "url": "",
+                      "address": "",
+                      "birthday": "",
+                      "social_profile": "",
+                      "messenger": "",
+                      "notes": "",
+                      "icon": "badge",
+                      "color": "",
+                      "pattern": "waves",
+                      "finish": "plain",
+                      "show_contacts": false,
+                      "created_at": "2026-12-19T10:00:00Z",
+                      "updated_at": "2026-12-19T10:00:00Z"
+                    }
+                  },
+                  "duplicate": {
+                    "summary": "Вторая запись перед объединением",
+                    "value": {
+                      "id": "f2e42598-4589-4202-9b01-76cf355ef83d",
+                      "kind": "person",
+                      "full_name": "Анна Крылова",
+                      "company": "Контур студио",
+                      "position": "Дизайн-лид",
+                      "phone": "+7 (999) 000-12-34",
+                      "email": "a.krylova@example.test",
+                      "url": "https://kontur.example",
+                      "address": "Москва, ул. Садовая, 12",
+                      "birthday": "1996-02-29",
+                      "social_profile": "@anna.art",
+                      "messenger": "Telegram @anna",
+                      "notes": "Позвонить в пятницу.\nОбсудить макет.",
+                      "icon": "palette",
+                      "color": "#2655CC",
+                      "pattern": "waves",
+                      "finish": "matte",
+                      "show_contacts": true,
+                      "created_at": "2026-12-19T10:06:00Z",
+                      "updated_at": "2026-12-19T10:06:00Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Отсутствует или не подходит UUID v4, некорректны поля либо JSON.",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/NoStore"
+              },
+              "X-Content-Type-Options": {
+                "$ref": "#/components/headers/NoSniff"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "id": {
+                    "value": {
+                      "error": {
+                        "code": "invalid_input",
+                        "message": "Укажите UUID версии 4 в поле id"
+                      }
+                    }
+                  },
+                  "name": {
+                    "value": {
+                      "error": {
+                        "code": "invalid_input",
+                        "message": "Укажите имя и фамилию"
+                      }
+                    }
+                  },
+                  "json": {
+                    "value": {
+                      "error": {
+                        "code": "invalid_input",
+                        "message": "Передайте один корректный JSON-объект"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "413": {
+            "$ref": "#/components/responses/TooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedType"
+          },
+          "500": {
+            "$ref": "#/components/responses/Failure"
+          },
+          "409": {
+            "description": "Если id уже занят, сервер возвращает card_id_conflict. При создании второй личной визитки с новым или чужим id сервер возвращает personal_card_exists.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "personal_card_exists": {
+                    "value": {
+                      "error": {
+                        "code": "personal_card_exists",
+                        "message": "Личная визитка уже создана. Обновите список визиток"
+                      }
+                    }
+                  },
+                  "card_id_conflict": {
+                    "value": {
+                      "error": {
+                        "code": "card_id_conflict",
+                        "message": "Идентификатор визитки занят. Обновите список"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/NoStore"
+              },
+              "X-Content-Type-Options": {
+                "$ref": "#/components/headers/NoSniff"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/cards/{id}": {
+      "put": {
+        "tags": [
+          "Визитки"
+        ],
+        "summary": "Заменить поля визитки",
+        "operationId": "replaceCard",
+        "description": "PUT заменяет все редактируемые поля существующей визитки. Пропущенные поля получают значения по умолчанию. Редактор передаёт исходное updated_at в поле expected_updated_at. При устаревшей версии сервер возвращает 409 card_changed. В примерах без этого поля действует последний успешный PUT.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "description": "UUID из ответа на создание или получение списка.",
+            "schema": {
+              "type": "string",
+              "description": "Идентификатор визитки, заданный клиентом при создании.",
+              "format": "uuid",
+              "example": "13ab9898-a907-4af5-8b0b-9c3f20ed1f67"
+            },
+            "example": "13ab9898-a907-4af5-8b0b-9c3f20ed1f67"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CardUpdate"
+              },
+              "examples": {
+                "person": {
+                  "summary": "Человек",
+                  "value": {
+                    "kind": "person",
+                    "full_name": "Анна Крылова",
+                    "company": "Контур студио",
+                    "position": "Арт-директор",
+                    "phone": "",
+                    "email": "a.krylova@example.test",
+                    "url": "https://kontur.example",
+                    "address": "Москва, ул. Садовая, 12",
+                    "birthday": "1996-02-29",
+                    "social_profile": "@anna.art",
+                    "messenger": "Telegram @anna",
+                    "notes": "Макет согласован.",
+                    "icon": "palette",
+                    "color": "#58439E",
+                    "pattern": "rings",
+                    "finish": "metal",
+                    "show_contacts": false
+                  }
+                },
+                "company": {
+                  "summary": "Компания с контактным лицом",
+                  "value": {
+                    "kind": "company",
+                    "company": "Студия Маяк",
+                    "full_name": "Ирина Белова",
+                    "position": "Директор",
+                    "phone": "+7 (999) 000-13-33",
+                    "email": "info@mayak.example"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Визитка сохранена с прежним id.",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/NoStore"
+              },
+              "X-Content-Type-Options": {
+                "$ref": "#/components/headers/NoSniff"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Card"
+                },
+                "examples": {
+                  "person": {
+                    "summary": "Человек",
+                    "value": {
+                      "id": "13ab9898-a907-4af5-8b0b-9c3f20ed1f67",
+                      "kind": "person",
+                      "full_name": "Анна Крылова",
+                      "company": "Контур студио",
+                      "position": "Арт-директор",
+                      "phone": "",
+                      "email": "a.krylova@example.test",
+                      "url": "https://kontur.example",
+                      "address": "Москва, ул. Садовая, 12",
+                      "birthday": "1996-02-29",
+                      "social_profile": "@anna.art",
+                      "messenger": "Telegram @anna",
+                      "notes": "Макет согласован.",
+                      "icon": "palette",
+                      "color": "#58439E",
+                      "pattern": "rings",
+                      "finish": "metal",
+                      "show_contacts": false,
+                      "created_at": "2026-12-19T10:00:00Z",
+                      "updated_at": "2026-12-19T10:05:00Z"
+                    }
+                  },
+                  "company": {
+                    "summary": "Компания с контактным лицом",
+                    "value": {
+                      "id": "b09b3029-a41d-4cce-b55d-8bc0e82fb2df",
+                      "kind": "company",
+                      "full_name": "Ирина Белова",
+                      "company": "Студия Маяк",
+                      "position": "Директор",
+                      "phone": "+7 (999) 000-13-33",
+                      "email": "info@mayak.example",
+                      "url": "",
+                      "address": "",
+                      "birthday": "",
+                      "social_profile": "",
+                      "messenger": "",
+                      "notes": "",
+                      "icon": "badge",
+                      "color": "",
+                      "pattern": "waves",
+                      "finish": "plain",
+                      "show_contacts": false,
+                      "created_at": "2026-12-19T10:00:00Z",
+                      "updated_at": "2026-12-19T10:12:00Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidInput"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/MissingCard"
+          },
+          "413": {
+            "$ref": "#/components/responses/TooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedType"
+          },
+          "500": {
+            "$ref": "#/components/responses/Failure"
+          },
+          "409": {
+            "description": "Визитка изменилась после открытия формы. Обновите список перед правкой.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "card_changed",
+                    "message": "Визитки изменились. Обновите список и сравните их заново"
+                  }
+                }
+              }
+            },
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/NoStore"
+              },
+              "X-Content-Type-Options": {
+                "$ref": "#/components/headers/NoSniff"
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Визитки"
+        ],
+        "summary": "Удалить визитку",
+        "operationId": "deleteCard",
+        "description": "DELETE удаляет запись по UUID. Повтор вернёт 404, так как записи уже нет. Чужой UUID также даёт 404. Удаляются также фотография и все связи визитки со стопками.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "description": "UUID из ответа на создание или получение списка.",
+            "schema": {
+              "type": "string",
+              "description": "Идентификатор визитки, заданный клиентом при создании.",
+              "format": "uuid",
+              "example": "13ab9898-a907-4af5-8b0b-9c3f20ed1f67"
+            },
+            "example": "13ab9898-a907-4af5-8b0b-9c3f20ed1f67"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Визитка удалена. Тела ответа нет.",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/NoStore"
+              },
+              "X-Content-Type-Options": {
+                "$ref": "#/components/headers/NoSniff"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadId"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/MissingCard"
+          },
+          "500": {
+            "$ref": "#/components/responses/Failure"
+          }
+        }
+      }
+    },
+    "/api/v1/cards/{id}/photo": {
+      "put": {
+        "tags": [
+          "Визитки"
+        ],
+        "operationId": "setCardPhoto",
+        "summary": "Добавить или заменить фото",
+        "description": "Передайте JPEG 320 × 320 до 64 КиБ без multipart и Base64. При первой загрузке пропустите X-Expected-Photo-Version. При замене передайте в нём исходную photo_version. Сервер перекодирует JPEG. Если полученный снимок уже сохранён, повтор вернёт 200 без изменения updated_at даже при устаревшей версии. Иначе при несовпадении версий сервер вернёт 409 card_changed и оставит текущий снимок.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "description": "UUID из ответа на создание или получение списка.",
+            "schema": {
+              "type": "string",
+              "description": "Идентификатор визитки, заданный клиентом при создании.",
+              "format": "uuid",
+              "example": "13ab9898-a907-4af5-8b0b-9c3f20ed1f67"
+            },
+            "example": "13ab9898-a907-4af5-8b0b-9c3f20ed1f67"
+          },
+          {
+            "$ref": "#/components/parameters/ExpectedPhotoVersion"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "image/jpeg": {
+              "schema": {
+                "type": "string",
+                "format": "binary",
+                "description": "Один JPEG 320 × 320 пикселей, до 65 536 байт."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Визитка с версией фото.",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/NoStore"
+              },
+              "X-Content-Type-Options": {
+                "$ref": "#/components/headers/NoSniff"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Card"
+                },
+                "examples": {
+                  "uploaded": {
+                    "summary": "Первая загрузка (photo.jpg)",
+                    "value": {
+                      "id": "13ab9898-a907-4af5-8b0b-9c3f20ed1f67",
+                      "kind": "person",
+                      "full_name": "Анна Крылова",
+                      "company": "Контур студио",
+                      "position": "Дизайн-лид",
+                      "phone": "+7 (999) 000-12-34",
+                      "email": "a.krylova@example.test",
+                      "url": "https://kontur.example",
+                      "address": "Москва, ул. Садовая, 12",
+                      "birthday": "1996-02-29",
+                      "social_profile": "@anna.art",
+                      "messenger": "Telegram @anna",
+                      "notes": "Позвонить в пятницу.\nОбсудить макет.",
+                      "icon": "palette",
+                      "color": "#2655CC",
+                      "pattern": "waves",
+                      "finish": "matte",
+                      "show_contacts": true,
+                      "created_at": "2026-12-19T10:00:00Z",
+                      "updated_at": "2026-12-19T10:01:00Z",
+                      "photo_version": "12d42799e4904bb899d8f1bac7ab4ccd995ce502f9ef33c202f7f845735bb1ad"
+                    }
+                  },
+                  "replaced": {
+                    "summary": "После замены (photo-replacement.jpg)",
+                    "value": {
+                      "id": "13ab9898-a907-4af5-8b0b-9c3f20ed1f67",
+                      "kind": "person",
+                      "full_name": "Анна Крылова",
+                      "company": "Контур студио",
+                      "position": "Дизайн-лид",
+                      "phone": "+7 (999) 000-12-34",
+                      "email": "a.krylova@example.test",
+                      "url": "https://kontur.example",
+                      "address": "Москва, ул. Садовая, 12",
+                      "birthday": "1996-02-29",
+                      "social_profile": "@anna.art",
+                      "messenger": "Telegram @anna",
+                      "notes": "Позвонить в пятницу.\nОбсудить макет.",
+                      "icon": "palette",
+                      "color": "#2655CC",
+                      "pattern": "waves",
+                      "finish": "matte",
+                      "show_contacts": true,
+                      "created_at": "2026-12-19T10:00:00Z",
+                      "updated_at": "2026-12-19T10:01:30Z",
+                      "photo_version": "c031928168e31ba3858e4a0c7fd3f0f2836821d0392c1ad5509d565051f14a1c"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Некорректный UUID, неверная версия фото, повреждённый JPEG или размер отличается от 320 × 320.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "invalidId": {
+                    "value": {
+                      "error": {
+                        "code": "invalid_input",
+                        "message": "Некорректный идентификатор визитки"
+                      }
+                    }
+                  },
+                  "invalidJpeg": {
+                    "value": {
+                      "error": {
+                        "code": "invalid_input",
+                        "message": "Нужен JPEG размером 320 × 320 пикселей"
+                      }
+                    }
+                  },
+                  "invalidPhotoVersion": {
+                    "value": {
+                      "error": {
+                        "code": "invalid_input",
+                        "message": "Некорректная версия фотографии"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/NoStore"
+              },
+              "X-Content-Type-Options": {
+                "$ref": "#/components/headers/NoSniff"
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/MissingCard"
+          },
+          "409": {
+            "$ref": "#/components/responses/PhotoChanged"
+          },
+          "413": {
+            "description": "Фото должно занимать не больше 64 КиБ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "body_too_large",
+                    "message": "Фото должно занимать не больше 64 КиБ"
+                  }
+                }
+              }
+            },
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/NoStore"
+              },
+              "X-Content-Type-Options": {
+                "$ref": "#/components/headers/NoSniff"
+              }
+            }
+          },
+          "415": {
+            "description": "Ожидается Content-Type: image/jpeg",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "unsupported_media_type",
+                    "message": "Ожидается Content-Type: image/jpeg"
+                  }
+                }
+              }
+            },
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/NoStore"
+              },
+              "X-Content-Type-Options": {
+                "$ref": "#/components/headers/NoSniff"
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/Failure"
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Визитки"
+        ],
+        "operationId": "getCardPhoto",
+        "summary": "Получить фото",
+        "description": "Возвращает JPEG. Если у своей визитки нет изображения, ответ 404 photo_not_found. Чужая и отсутствующая визитки дают 404 card_not_found.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "description": "UUID из ответа на создание или получение списка.",
+            "schema": {
+              "type": "string",
+              "description": "Идентификатор визитки, заданный клиентом при создании.",
+              "format": "uuid",
+              "example": "13ab9898-a907-4af5-8b0b-9c3f20ed1f67"
+            },
+            "example": "13ab9898-a907-4af5-8b0b-9c3f20ed1f67"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Фотография владельца визитки.",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/NoStore"
+              },
+              "X-Content-Type-Options": {
+                "$ref": "#/components/headers/NoSniff"
+              }
+            },
+            "content": {
+              "image/jpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary",
+                  "description": "Один JPEG 320 × 320 пикселей, до 65 536 байт."
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadId"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "description": "Своя визитка без изображения даёт photo_not_found, чужая и отсутствующая дают card_not_found.",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/NoStore"
+              },
+              "X-Content-Type-Options": {
+                "$ref": "#/components/headers/NoSniff"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "card_not_found": {
+                    "value": {
+                      "error": {
+                        "code": "card_not_found",
+                        "message": "Визитка не найдена"
+                      }
+                    }
+                  },
+                  "photo_not_found": {
+                    "value": {
+                      "error": {
+                        "code": "photo_not_found",
+                        "message": "Фото не найдено"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/Failure"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Визитки"
+        ],
+        "operationId": "deleteCardPhoto",
+        "summary": "Удалить фото",
+        "description": "Передайте исходную photo_version в X-Expected-Photo-Version. Если существующий снимок изменился или заголовок отсутствует, сервер вернёт 409 card_changed и оставит снимок. Успешное удаление возвращает визитку без photo_version. Если фото уже нет, повтор вернёт 200 без изменения updated_at.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "description": "UUID из ответа на создание или получение списка.",
+            "schema": {
+              "type": "string",
+              "description": "Идентификатор визитки, заданный клиентом при создании.",
+              "format": "uuid",
+              "example": "13ab9898-a907-4af5-8b0b-9c3f20ed1f67"
+            },
+            "example": "13ab9898-a907-4af5-8b0b-9c3f20ed1f67"
+          },
+          {
+            "$ref": "#/components/parameters/ExpectedPhotoVersion"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Визитка без фото.",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/NoStore"
+              },
+              "X-Content-Type-Options": {
+                "$ref": "#/components/headers/NoSniff"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Card"
+                },
+                "example": {
+                  "id": "13ab9898-a907-4af5-8b0b-9c3f20ed1f67",
+                  "kind": "person",
+                  "full_name": "Анна Крылова",
+                  "company": "Контур студио",
+                  "position": "Дизайн-лид",
+                  "phone": "+7 (999) 000-12-34",
+                  "email": "a.krylova@example.test",
+                  "url": "https://kontur.example",
+                  "address": "Москва, ул. Садовая, 12",
+                  "birthday": "1996-02-29",
+                  "social_profile": "@anna.art",
+                  "messenger": "Telegram @anna",
+                  "notes": "Позвонить в пятницу.\nОбсудить макет.",
+                  "icon": "palette",
+                  "color": "#2655CC",
+                  "pattern": "waves",
+                  "finish": "matte",
+                  "show_contacts": true,
+                  "created_at": "2026-12-19T10:00:00Z",
+                  "updated_at": "2026-12-19T10:02:00Z"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadPhotoDelete"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/MissingCard"
+          },
+          "409": {
+            "$ref": "#/components/responses/PhotoChanged"
+          },
+          "500": {
+            "$ref": "#/components/responses/Failure"
+          }
+        }
+      }
+    },
+    "/api/v1/recovery-codes": {
+      "post": {
+        "tags": [
+          "Аккаунт и сессии"
+        ],
+        "summary": "Создать резервный код",
+        "operationId": "issueRecoveryCode",
+        "description": "Требуются токен владельца, почта и текущий пароль. Если код уже создан, подтвердите замену через replace=true. При успехе предыдущий код сразу теряет силу.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecoveryRequest"
+              },
+              "example": {
+                "email": "postman-anna@example.test",
+                "password": "LocalCard2026!"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Резервный код создан.",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/NoStore"
+              },
+              "X-Content-Type-Options": {
+                "$ref": "#/components/headers/NoSniff"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecoveryCode"
+                },
+                "example": {
+                  "code": "C2MEVYWJFSJ3K4TRBP7R3SHN"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidInput"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "description": "Проверьте текущий пароль.",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/NoStore"
+              },
+              "X-Content-Type-Options": {
+                "$ref": "#/components/headers/NoSniff"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "invalid_password",
+                    "message": "Проверьте текущий пароль"
+                  }
+                }
+              }
+            }
+          },
+          "413": {
+            "$ref": "#/components/responses/TooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedType"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/Failure"
+          },
+          "409": {
+            "description": "Код уже создан. Подтвердите его замену.",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/NoStore"
+              },
+              "X-Content-Type-Options": {
+                "$ref": "#/components/headers/NoSniff"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "recovery_code_exists",
+                    "message": "Резервный код уже создан"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Аккаунт и сессии"
+        ],
+        "summary": "Проверить наличие резервного кода",
+        "operationId": "recoveryStatus",
+        "description": "Возвращает только признак наличия кода у владельца сессии.",
+        "responses": {
+          "200": {
+            "description": "Получен статус резервного кода.",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/NoStore"
+              },
+              "X-Content-Type-Options": {
+                "$ref": "#/components/headers/NoSniff"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecoveryStatus"
+                },
+                "example": {
+                  "has_code": true
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "#/components/responses/Failure"
+          }
+        }
+      }
+    },
+    "/api/v1/password-resets": {
+      "post": {
+        "tags": [
+          "Аккаунт и сессии"
+        ],
+        "summary": "Сменить пароль по резервному коду",
+        "operationId": "resetPassword",
+        "description": "Передайте почту, резервный код и новый пароль. При успехе сервер завершает все сеансы владельца и возвращает следующий одноразовый код. Для входа используйте новый пароль.",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasswordReset"
+              },
+              "example": {
+                "email": "postman-anna@example.test",
+                "code": "C2MEVYWJFSJ3K4TRBP7R3SHN",
+                "password": "UpdatedCard2026!"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Пароль изменён. Выдан новый резервный код.",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/NoStore"
+              },
+              "X-Content-Type-Options": {
+                "$ref": "#/components/headers/NoSniff"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecoveryCode"
+                },
+                "example": {
+                  "code": "KBHCZ2YY37AMG65ES42GQF5H"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidInput"
+          },
+          "403": {
+            "description": "Проверьте почту и резервный код.",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/NoStore"
+              },
+              "X-Content-Type-Options": {
+                "$ref": "#/components/headers/NoSniff"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "invalid_recovery_code",
+                    "message": "Проверьте почту и резервный код"
+                  }
+                }
+              }
+            }
+          },
+          "413": {
+            "$ref": "#/components/responses/TooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedType"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/Failure"
+          }
+        }
+      }
+    },
+    "/api/v1/password": {
+      "put": {
+        "tags": [
+          "Аккаунт и сессии"
+        ],
+        "summary": "Сменить пароль в профиле",
+        "operationId": "changePassword",
+        "description": "Передайте токен, почту, текущий пароль и отличный от него новый пароль. Текущая сессия и резервный код сохраняются. Сервер отзывает остальные сессии владельца.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasswordChange"
+              },
+              "example": {
+                "email": "postman-anna@example.test",
+                "password": "UpdatedCard2026!",
+                "new_password": "ChangedCard2026!"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Пароль изменён. Тело ответа пустое.",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/NoStore"
+              },
+              "X-Content-Type-Options": {
+                "$ref": "#/components/headers/NoSniff"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidInput"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "description": "Проверьте текущий пароль.",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/NoStore"
+              },
+              "X-Content-Type-Options": {
+                "$ref": "#/components/headers/NoSniff"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "invalid_password",
+                    "message": "Проверьте текущий пароль"
+                  }
+                }
+              }
+            }
+          },
+          "413": {
+            "$ref": "#/components/responses/TooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedType"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/Failure"
+          }
+        }
+      }
+    },
+    "/api/v1/stacks": {
+      "get": {
+        "tags": [
+          "Стопки"
+        ],
+        "summary": "Получить стопки",
+        "operationId": "listStacks",
+        "description": "Сначала идёт «Избранное», затем личные стопки в порядке создания. Для отображения возьмите визитки из GET /api/v1/cards по значениям card_ids.",
+        "responses": {
+          "200": {
+            "description": "Стопки текущего пользователя.",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/NoStore"
+              },
+              "X-Content-Type-Options": {
+                "$ref": "#/components/headers/NoSniff"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StackList"
+                },
+                "examples": {
+                  "work": {
+                    "value": {
+                      "stacks": [
+                        {
+                          "id": "8068388f-c45d-4c69-b356-e8e4ed0c4912",
+                          "name": "Избранное",
+                          "is_favorites": true,
+                          "card_ids": []
+                        },
+                        {
+                          "id": "deef65e0-8d55-4870-8bb4-02812ea6eff4",
+                          "name": "Работа",
+                          "is_favorites": false,
+                          "card_ids": [
+                            "13ab9898-a907-4af5-8b0b-9c3f20ed1f67"
+                          ]
+                        }
+                      ]
+                    }
+                  },
+                  "both": {
+                    "value": {
+                      "stacks": [
+                        {
+                          "id": "8068388f-c45d-4c69-b356-e8e4ed0c4912",
+                          "name": "Избранное",
+                          "is_favorites": true,
+                          "card_ids": [
+                            "13ab9898-a907-4af5-8b0b-9c3f20ed1f67"
+                          ]
+                        },
+                        {
+                          "id": "deef65e0-8d55-4870-8bb4-02812ea6eff4",
+                          "name": "Команда",
+                          "is_favorites": false,
+                          "card_ids": [
+                            "13ab9898-a907-4af5-8b0b-9c3f20ed1f67"
+                          ]
+                        }
+                      ]
+                    }
+                  },
+                  "empty": {
+                    "value": {
+                      "stacks": [
+                        {
+                          "id": "8068388f-c45d-4c69-b356-e8e4ed0c4912",
+                          "name": "Избранное",
+                          "is_favorites": true,
+                          "card_ids": []
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "#/components/responses/Failure"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Стопки"
+        ],
+        "summary": "Создать стопку",
+        "operationId": "createStack",
+        "description": "Сервер создаёт пустую стопку. Если передан card_id, он добавляет визитку в той же транзакции. При ошибке стопка не появится. Для UUID личной визитки сервер возвращает 404.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateStack"
+              },
+              "example": {
+                "name": "Работа"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Созданная стопка и её состав.",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/NoStore"
+              },
+              "X-Content-Type-Options": {
+                "$ref": "#/components/headers/NoSniff"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Stack"
+                },
+                "example": {
+                  "id": "deef65e0-8d55-4870-8bb4-02812ea6eff4",
+                  "name": "Работа",
+                  "is_favorites": false,
+                  "card_ids": []
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidInput"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/MissingCard"
+          },
+          "409": {
+            "$ref": "#/components/responses/StackNameTaken"
+          },
+          "413": {
+            "$ref": "#/components/responses/TooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedType"
+          },
+          "500": {
+            "$ref": "#/components/responses/Failure"
+          }
+        }
+      }
+    },
+    "/api/v1/stacks/{stackId}": {
+      "put": {
+        "tags": [
+          "Стопки"
+        ],
+        "summary": "Переименовать стопку",
+        "operationId": "renameStack",
+        "description": "Заменяет название личной стопки, сохраняя её состав и UUID.",
+        "parameters": [
+          {
+            "name": "stackId",
+            "in": "path",
+            "required": true,
+            "description": "UUID стопки из списка владельца.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "example": "deef65e0-8d55-4870-8bb4-02812ea6eff4"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RenameStack"
+              },
+              "example": {
+                "name": "Команда"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Название изменено.",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/NoStore"
+              },
+              "X-Content-Type-Options": {
+                "$ref": "#/components/headers/NoSniff"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidInput"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/ProtectedStack"
+          },
+          "404": {
+            "$ref": "#/components/responses/MissingStack"
+          },
+          "409": {
+            "$ref": "#/components/responses/StackNameTaken"
+          },
+          "413": {
+            "$ref": "#/components/responses/TooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedType"
+          },
+          "500": {
+            "$ref": "#/components/responses/Failure"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Стопки"
+        ],
+        "summary": "Удалить стопку",
+        "operationId": "deleteStack",
+        "description": "Удаляет только личную стопку и её связи. Сами визитки и другие стопки сохраняются.",
+        "parameters": [
+          {
+            "name": "stackId",
+            "in": "path",
+            "required": true,
+            "description": "UUID стопки из списка владельца.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "example": "deef65e0-8d55-4870-8bb4-02812ea6eff4"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Стопка удалена.",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/NoStore"
+              },
+              "X-Content-Type-Options": {
+                "$ref": "#/components/headers/NoSniff"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadStackId"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/ProtectedStack"
+          },
+          "404": {
+            "$ref": "#/components/responses/MissingStack"
+          },
+          "500": {
+            "$ref": "#/components/responses/Failure"
+          }
+        }
+      }
+    },
+    "/api/v1/stacks/{stackId}/cards/{id}": {
+      "put": {
+        "tags": [
+          "Стопки"
+        ],
+        "summary": "Добавить визитку в стопку",
+        "operationId": "addToStack",
+        "description": "Для добавления в избранное используйте UUID стопки с is_favorites=true. Тело не требуется. Повторный запрос с теми же доступными UUID также возвращает 204. Для UUID личной визитки сервер возвращает 404.",
+        "parameters": [
+          {
+            "name": "stackId",
+            "in": "path",
+            "required": true,
+            "description": "UUID стопки из списка владельца.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "example": "deef65e0-8d55-4870-8bb4-02812ea6eff4"
+          },
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "description": "UUID из ответа на создание или получение списка.",
+            "schema": {
+              "type": "string",
+              "description": "Идентификатор визитки, заданный клиентом при создании.",
+              "format": "uuid",
+              "example": "13ab9898-a907-4af5-8b0b-9c3f20ed1f67"
+            },
+            "example": "13ab9898-a907-4af5-8b0b-9c3f20ed1f67"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Состав стопки обновлён.",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/NoStore"
+              },
+              "X-Content-Type-Options": {
+                "$ref": "#/components/headers/NoSniff"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadMembershipId"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/MissingStackOrCard"
+          },
+          "500": {
+            "$ref": "#/components/responses/Failure"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Стопки"
+        ],
+        "summary": "Убрать визитку из стопки",
+        "operationId": "removeFromStack",
+        "description": "Удаляет только связь с выбранной стопкой. Тело не требуется. Повторный запрос с теми же доступными UUID также возвращает 204. Для UUID личной визитки сервер возвращает 404.",
+        "parameters": [
+          {
+            "name": "stackId",
+            "in": "path",
+            "required": true,
+            "description": "UUID стопки из списка владельца.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "example": "deef65e0-8d55-4870-8bb4-02812ea6eff4"
+          },
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "description": "UUID из ответа на создание или получение списка.",
+            "schema": {
+              "type": "string",
+              "description": "Идентификатор визитки, заданный клиентом при создании.",
+              "format": "uuid",
+              "example": "13ab9898-a907-4af5-8b0b-9c3f20ed1f67"
+            },
+            "example": "13ab9898-a907-4af5-8b0b-9c3f20ed1f67"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Состав стопки обновлён.",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/NoStore"
+              },
+              "X-Content-Type-Options": {
+                "$ref": "#/components/headers/NoSniff"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadMembershipId"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/MissingStackOrCard"
+          },
+          "500": {
+            "$ref": "#/components/responses/Failure"
+          }
+        }
+      }
+    },
+    "/api/v1/cards/{id}/merges": {
+      "post": {
+        "tags": [
+          "Визитки"
+        ],
+        "summary": "Объединить две визитки",
+        "operationId": "mergeCards",
+        "description": "Передайте итоговые поля, UUID второй визитки и обе версии updated_at из последнего чтения. Сервер проверяет владельца, тип и версии обеих записей. Одна транзакция сохраняет выбранные поля и членство в стопках обеих записей, удаляет вторую визитку и её фото. UUID, дата создания и фотография визитки из пути сохраняются. Для UUID личной визитки сервер возвращает 404. В ответе 200 возвращается одна Card. Если у неё есть фото, передаётся только photo_version. JPEG доступен через GET /api/v1/cards/{id}/photo, состав стопок через GET /api/v1/stacks. Отдельная история объединений не ведётся.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "description": "UUID из ответа на создание или получение списка.",
+            "schema": {
+              "type": "string",
+              "description": "Идентификатор визитки, заданный клиентом при создании.",
+              "format": "uuid",
+              "example": "13ab9898-a907-4af5-8b0b-9c3f20ed1f67"
+            },
+            "example": "13ab9898-a907-4af5-8b0b-9c3f20ed1f67"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CardMerge"
+              },
+              "example": {
+                "kind": "person",
+                "full_name": "Анна Крылова",
+                "company": "Контур студио",
+                "position": "Арт-директор",
+                "phone": "",
+                "email": "a.krylova@example.test",
+                "url": "https://kontur.example",
+                "address": "Москва, ул. Садовая, 12",
+                "birthday": "1996-02-29",
+                "social_profile": "@anna.art",
+                "messenger": "Telegram @anna",
+                "notes": "Макет согласован.",
+                "icon": "palette",
+                "color": "#58439E",
+                "pattern": "rings",
+                "finish": "metal",
+                "show_contacts": false,
+                "duplicate_id": "f2e42598-4589-4202-9b01-76cf355ef83d",
+                "updated_at": "2026-12-19T10:05:00Z",
+                "duplicate_updated_at": "2026-12-19T10:06:00Z"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Визитка сохранена с прежним id.",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/NoStore"
+              },
+              "X-Content-Type-Options": {
+                "$ref": "#/components/headers/NoSniff"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Card"
+                },
+                "example": {
+                  "id": "13ab9898-a907-4af5-8b0b-9c3f20ed1f67",
+                  "kind": "person",
+                  "full_name": "Анна Крылова",
+                  "company": "Контур студио",
+                  "position": "Арт-директор",
+                  "phone": "",
+                  "email": "a.krylova@example.test",
+                  "url": "https://kontur.example",
+                  "address": "Москва, ул. Садовая, 12",
+                  "birthday": "1996-02-29",
+                  "social_profile": "@anna.art",
+                  "messenger": "Telegram @anna",
+                  "notes": "Макет согласован.",
+                  "icon": "palette",
+                  "color": "#58439E",
+                  "pattern": "rings",
+                  "finish": "metal",
+                  "show_contacts": false,
+                  "created_at": "2026-12-19T10:00:00Z",
+                  "updated_at": "2026-12-19T10:07:00Z"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidInput"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/MissingCard"
+          },
+          "413": {
+            "$ref": "#/components/responses/TooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedType"
+          },
+          "500": {
+            "$ref": "#/components/responses/Failure"
+          },
+          "409": {
+            "description": "Версия или тип визитки изменились. Обновите список перед повторным сравнением.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": {
+                    "code": "card_changed",
+                    "message": "Визитки изменились. Обновите список и сравните их заново"
+                  }
+                }
+              }
+            },
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/NoStore"
+              },
+              "X-Content-Type-Options": {
+                "$ref": "#/components/headers/NoSniff"
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Значение поля token из ответа на регистрацию или вход. В запросе используется Authorization: Bearer <token>."
+      }
+    },
+    "schemas": {
+      "Credentials": {
+        "type": "object",
+        "required": [
+          "email",
+          "password"
+        ],
+        "properties": {
+          "email": {
+            "type": "string",
+            "description": "Адрес аккаунта с доменом из двух или более частей. До 254 байт UTF-8. Сервер удаляет крайние пробелы и приводит адрес к нижнему регистру.",
+            "format": "email",
+            "maxLength": 254
+          },
+          "password": {
+            "type": "string",
+            "description": "От 8 до 72 байт UTF-8. Нужен хотя бы один непробельный символ. Пробелы сохраняются, управляющие символы запрещены.",
+            "format": "password",
+            "writeOnly": true,
+            "pattern": "\\S",
+            "maxLength": 72
+          }
+        },
+        "additionalProperties": false
+      },
+      "Session": {
+        "type": "object",
+        "required": [
+          "token",
+          "email"
+        ],
+        "properties": {
+          "token": {
+            "type": "string",
+            "description": "Непрозрачный токен в Base64 URL без заполнения. Срок действия семь суток.",
+            "pattern": "^[A-Za-z0-9_-]{43}$"
+          },
+          "email": {
+            "type": "string",
+            "description": "Адрес аккаунта с доменом из двух или более частей. До 254 байт UTF-8. Сервер удаляет крайние пробелы и приводит адрес к нижнему регистру.",
+            "format": "email",
+            "maxLength": 254
+          }
+        },
+        "additionalProperties": false
+      },
+      "CardInput": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "person",
+              "company"
+            ],
+            "default": "person",
+            "description": "Тип визитки. У человека заголовком служит имя, у компании — название."
+          },
+          "full_name": {
+            "type": "string",
+            "description": "Имя человека или необязательное контактное лицо компании.",
+            "maxLength": 120
+          },
+          "company": {
+            "type": "string",
+            "description": "Название компании или необязательное место работы человека.",
+            "maxLength": 120,
+            "default": ""
+          },
+          "position": {
+            "type": "string",
+            "description": "Необязательное поле. Должность.",
+            "maxLength": 120,
+            "default": ""
+          },
+          "phone": {
+            "type": "string",
+            "description": "Необязательное поле. Номер с сохранением плюса, пробелов и ведущих нулей.",
+            "maxLength": 32,
+            "default": ""
+          },
+          "email": {
+            "type": "string",
+            "description": "Необязательное поле. Почта контакта до 254 байт UTF-8 или пустая строка. Может повторяться.",
+            "maxLength": 254,
+            "default": ""
+          },
+          "url": {
+            "type": "string",
+            "description": "Ссылка HTTP или HTTPS с хостом без учётных данных, пробелов и обратной косой черты. В адресе хоста символ % запрещён. В пути, запросе и фрагменте за % обязательны две шестнадцатеричные цифры. Порт указывают десятичными цифрами от 0 до 65535. В квадратных скобках допустим только адрес IPv6. Приложение и сервер дополнительно проверяют его разбор.",
+            "maxLength": 2048,
+            "pattern": "^(?:[Hh][Tt][Tt][Pp][Ss]?://(?:[^\\s/?#@%\\\\:\\[\\]{}|^\\x60\"<>]+|\\[[0-9A-Fa-f]*:[0-9A-Fa-f]*:[0-9A-Fa-f:.]*\\])(?::0*(?:[0-9]{0,4}|[1-5][0-9]{4}|6[0-4][0-9]{3}|65[0-4][0-9]{2}|655[0-2][0-9]|6553[0-5]))?(?:[/?#](?:[^\\s%\\\\]|%[0-9A-Fa-f]{2})*)?)?$",
+            "default": ""
+          },
+          "address": {
+            "type": "string",
+            "description": "Почтовый или фактический адрес одной строкой.",
+            "maxLength": 512,
+            "default": ""
+          },
+          "birthday": {
+            "type": "string",
+            "description": "Дата рождения в формате ГГГГ-ММ-ДД, не позднее текущего дня по UTC. Пустая строка означает, что дата не задана.",
+            "maxLength": 10,
+            "pattern": "^(?:[0-9]{4}-[0-9]{2}-[0-9]{2})?$",
+            "default": ""
+          },
+          "social_profile": {
+            "type": "string",
+            "description": "Профили в соцсетях, например 1:@anna,5:https://vk.com/anna. Поддерживаются прежние записи без кода сервиса.",
+            "maxLength": 512,
+            "default": ""
+          },
+          "messenger": {
+            "type": "string",
+            "description": "Контакты в мессенджерах, например 1:https://t.me/anna,4:anna_art. Поддерживаются прежние записи без кода сервиса.",
+            "maxLength": 512,
+            "default": ""
+          },
+          "notes": {
+            "type": "string",
+            "description": "Заметки. Разрешены переносы строк, CRLF и CR приводятся к LF.",
+            "maxLength": 2000,
+            "default": ""
+          },
+          "icon": {
+            "type": "string",
+            "description": "Значок или эмодзи в верхней части визитки. Сервер удаляет пробелы по краям. Если поле пропущено или строка пуста после этой обработки, используется badge.",
+            "enum": [
+              "badge",
+              "smile",
+              "happy",
+              "heart",
+              "star",
+              "work",
+              "camera",
+              "palette",
+              "code",
+              "music",
+              "rocket",
+              "bolt",
+              "diamond",
+              "fire",
+              "trophy",
+              "sun",
+              "moon",
+              "flower",
+              "leaf",
+              "paw",
+              "school",
+              "book",
+              "science",
+              "medicine",
+              "scales",
+              "laptop",
+              "brush",
+              "mic",
+              "headphones",
+              "gamepad",
+              "home",
+              "car",
+              "plane",
+              "globe",
+              "pin",
+              "coffee",
+              "restaurant",
+              "fitness",
+              "football",
+              "bike",
+              "emojiSmile",
+              "emojiLaugh",
+              "emojiLove",
+              "emojiCool",
+              "emojiParty",
+              "emojiHeart",
+              "emojiStar",
+              "emojiFire",
+              "emojiSparkles",
+              "emojiRocket",
+              "emojiWave",
+              "emojiLike",
+              "emojiClap",
+              "emojiHandshake",
+              "emojiMuscle",
+              "emojiCat",
+              "emojiDog",
+              "emojiFox",
+              "emojiPanda",
+              "emojiUnicorn",
+              "emojiSun",
+              "emojiRainbow",
+              "emojiClover",
+              "emojiBlossom",
+              "emojiSunflower",
+              "emojiBriefcase",
+              "emojiLaptop",
+              "emojiBulb",
+              "emojiTarget",
+              "emojiCrown",
+              "emojiArt",
+              "emojiCamera",
+              "emojiGuitar",
+              "emojiGame",
+              "emojiBall",
+              "emojiCoffee",
+              "emojiPizza",
+              "emojiCake",
+              "emojiDiamond",
+              "emojiGlobe",
+              ""
+            ],
+            "default": "badge"
+          },
+          "color": {
+            "type": "string",
+            "description": "Основной цвет #RRGGBB. Пустая строка сохраняет автоматический выбор по UUID.",
+            "pattern": "^(#[0-9a-fA-F]{6})?$",
+            "default": ""
+          },
+          "pattern": {
+            "type": "string",
+            "description": "Рисунок фона. Значение none отключает рисунок. Сервер удаляет пробелы по краям. Если поле пропущено или строка пуста после этой обработки, используется waves.",
+            "enum": [
+              "waves",
+              "rings",
+              "stripes",
+              "dots",
+              "none",
+              "sparkles",
+              "honeycomb",
+              "flowers",
+              "mountains",
+              "orbits",
+              "diamonds",
+              "zigzag",
+              "checkers",
+              "arches",
+              "rays",
+              "leaves",
+              "confetti",
+              "equalizer",
+              "skyline",
+              "sunset",
+              "cubes",
+              "weave",
+              "pinwheels",
+              "maze",
+              "circuit",
+              "hearts",
+              "paws",
+              "notes",
+              "clouds",
+              "ripples",
+              "forest",
+              "sailboat",
+              "balloon",
+              "compass",
+              "planet",
+              ""
+            ],
+            "default": "waves"
+          },
+          "finish": {
+            "type": "string",
+            "enum": [
+              "plain",
+              "matte",
+              "holographic",
+              "embossed",
+              "glass",
+              "metal",
+              ""
+            ],
+            "description": "Покрытие визитки. Варианты в редакторе — plain (без покрытия), matte (софт-тач), holographic (голография), embossed (тиснение), glass (глянец), metal (алюминий). Фактура картхолдера хранится только на устройстве. Сервер удаляет пробелы по краям. Если поле пропущено или строка пуста после этой обработки, используется plain.",
+            "default": "plain"
+          },
+          "show_contacts": {
+            "type": "boolean",
+            "description": "Показ телефона и почты на лицевой стороне по настройкам визитки. Общая настройка показа на устройстве имеет приоритет. В деталях доступны оба заполненных поля.",
+            "default": false
+          }
+        },
+        "description": "Для POST и PUT при kind=person обязательно имя full_name, при kind=company — название company. Если kind пропущен, используется person. Сервер удаляет пробелы по краям строк. При PUT пропущенные поля получают значения по умолчанию.",
+        "oneOf": [
+          {
+            "type": "object",
+            "required": [
+              "full_name"
+            ],
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "person"
+                ]
+              },
+              "full_name": {
+                "type": "string",
+                "pattern": "\\S",
+                "minLength": 1
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "kind",
+              "company"
+            ],
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "company"
+                ]
+              },
+              "company": {
+                "type": "string",
+                "pattern": "\\S",
+                "minLength": 1
+              }
+            }
+          }
+        ]
+      },
+      "Card": {
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "full_name",
+          "company",
+          "position",
+          "phone",
+          "email",
+          "url",
+          "address",
+          "birthday",
+          "social_profile",
+          "messenger",
+          "notes",
+          "icon",
+          "color",
+          "pattern",
+          "finish",
+          "show_contacts",
+          "created_at",
+          "updated_at"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Идентификатор визитки, заданный клиентом при создании.",
+            "format": "uuid",
+            "example": "13ab9898-a907-4af5-8b0b-9c3f20ed1f67"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "person",
+              "company"
+            ],
+            "default": "person",
+            "description": "Тип визитки. У человека заголовком служит имя, у компании — название."
+          },
+          "full_name": {
+            "type": "string",
+            "description": "Имя человека или необязательное контактное лицо компании.",
+            "maxLength": 120
+          },
+          "company": {
+            "type": "string",
+            "description": "Название компании или необязательное место работы человека.",
+            "maxLength": 120
+          },
+          "position": {
+            "type": "string",
+            "description": "Должность.",
+            "maxLength": 120
+          },
+          "phone": {
+            "type": "string",
+            "description": "Номер с сохранением плюса, пробелов и ведущих нулей.",
+            "maxLength": 32
+          },
+          "email": {
+            "type": "string",
+            "description": "Почта контакта до 254 байт UTF-8 или пустая строка. Может повторяться.",
+            "maxLength": 254
+          },
+          "url": {
+            "type": "string",
+            "description": "Ссылка HTTP или HTTPS с хостом без учётных данных, пробелов и обратной косой черты. В адресе хоста символ % запрещён. В пути, запросе и фрагменте за % обязательны две шестнадцатеричные цифры. Порт указывают десятичными цифрами от 0 до 65535. В квадратных скобках допустим только адрес IPv6. Приложение и сервер дополнительно проверяют его разбор.",
+            "maxLength": 2048,
+            "pattern": "^(?:[Hh][Tt][Tt][Pp][Ss]?://(?:[^\\s/?#@%\\\\:\\[\\]{}|^\\x60\"<>]+|\\[[0-9A-Fa-f]*:[0-9A-Fa-f]*:[0-9A-Fa-f:.]*\\])(?::0*(?:[0-9]{0,4}|[1-5][0-9]{4}|6[0-4][0-9]{3}|65[0-4][0-9]{2}|655[0-2][0-9]|6553[0-5]))?(?:[/?#](?:[^\\s%\\\\]|%[0-9A-Fa-f]{2})*)?)?$"
+          },
+          "address": {
+            "type": "string",
+            "description": "Почтовый или фактический адрес одной строкой.",
+            "maxLength": 512
+          },
+          "birthday": {
+            "type": "string",
+            "description": "Дата рождения в формате ГГГГ-ММ-ДД, не позднее текущего дня по UTC. Пустая строка означает, что дата не задана.",
+            "maxLength": 10,
+            "pattern": "^(?:[0-9]{4}-[0-9]{2}-[0-9]{2})?$"
+          },
+          "social_profile": {
+            "type": "string",
+            "description": "Профили в соцсетях, например 1:@anna,5:https://vk.com/anna. Поддерживаются прежние записи без кода сервиса.",
+            "maxLength": 512
+          },
+          "messenger": {
+            "type": "string",
+            "description": "Контакты в мессенджерах, например 1:https://t.me/anna,4:anna_art. Поддерживаются прежние записи без кода сервиса.",
+            "maxLength": 512
+          },
+          "notes": {
+            "type": "string",
+            "description": "Заметки. Разрешены переносы строк, CRLF и CR приводятся к LF.",
+            "maxLength": 2000
+          },
+          "icon": {
+            "type": "string",
+            "description": "Значок или эмодзи в верхней части визитки.",
+            "enum": [
+              "badge",
+              "smile",
+              "happy",
+              "heart",
+              "star",
+              "work",
+              "camera",
+              "palette",
+              "code",
+              "music",
+              "rocket",
+              "bolt",
+              "diamond",
+              "fire",
+              "trophy",
+              "sun",
+              "moon",
+              "flower",
+              "leaf",
+              "paw",
+              "school",
+              "book",
+              "science",
+              "medicine",
+              "scales",
+              "laptop",
+              "brush",
+              "mic",
+              "headphones",
+              "gamepad",
+              "home",
+              "car",
+              "plane",
+              "globe",
+              "pin",
+              "coffee",
+              "restaurant",
+              "fitness",
+              "football",
+              "bike",
+              "emojiSmile",
+              "emojiLaugh",
+              "emojiLove",
+              "emojiCool",
+              "emojiParty",
+              "emojiHeart",
+              "emojiStar",
+              "emojiFire",
+              "emojiSparkles",
+              "emojiRocket",
+              "emojiWave",
+              "emojiLike",
+              "emojiClap",
+              "emojiHandshake",
+              "emojiMuscle",
+              "emojiCat",
+              "emojiDog",
+              "emojiFox",
+              "emojiPanda",
+              "emojiUnicorn",
+              "emojiSun",
+              "emojiRainbow",
+              "emojiClover",
+              "emojiBlossom",
+              "emojiSunflower",
+              "emojiBriefcase",
+              "emojiLaptop",
+              "emojiBulb",
+              "emojiTarget",
+              "emojiCrown",
+              "emojiArt",
+              "emojiCamera",
+              "emojiGuitar",
+              "emojiGame",
+              "emojiBall",
+              "emojiCoffee",
+              "emojiPizza",
+              "emojiCake",
+              "emojiDiamond",
+              "emojiGlobe"
+            ]
+          },
+          "color": {
+            "type": "string",
+            "description": "Основной цвет #RRGGBB. Пустая строка сохраняет автоматический выбор по UUID.",
+            "pattern": "^(#[0-9a-fA-F]{6})?$"
+          },
+          "pattern": {
+            "type": "string",
+            "description": "Рисунок фона. Значение none отключает рисунок.",
+            "enum": [
+              "waves",
+              "rings",
+              "stripes",
+              "dots",
+              "none",
+              "sparkles",
+              "honeycomb",
+              "flowers",
+              "mountains",
+              "orbits",
+              "diamonds",
+              "zigzag",
+              "checkers",
+              "arches",
+              "rays",
+              "leaves",
+              "confetti",
+              "equalizer",
+              "skyline",
+              "sunset",
+              "cubes",
+              "weave",
+              "pinwheels",
+              "maze",
+              "circuit",
+              "hearts",
+              "paws",
+              "notes",
+              "clouds",
+              "ripples",
+              "forest",
+              "sailboat",
+              "balloon",
+              "compass",
+              "planet"
+            ]
+          },
+          "finish": {
+            "type": "string",
+            "enum": [
+              "plain",
+              "matte",
+              "holographic",
+              "embossed",
+              "glass",
+              "metal"
+            ],
+            "description": "Покрытие визитки. Варианты в редакторе — plain (без покрытия), matte (софт-тач), holographic (голография), embossed (тиснение), glass (глянец), metal (алюминий). Фактура картхолдера хранится только на устройстве."
+          },
+          "show_contacts": {
+            "type": "boolean",
+            "description": "Показ телефона и почты на лицевой стороне по настройкам визитки. Общая настройка показа на устройстве имеет приоритет. В деталях доступны оба заполненных поля."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Время создания визитки."
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Время последнего сохранения."
+          },
+          "photo_version": {
+            "type": "string",
+            "readOnly": true,
+            "pattern": "^[0-9a-f]{64}$",
+            "description": "SHA-256 сохранённого JPEG в hex. При отсутствии фото ключ пропущен."
+          }
+        },
+        "additionalProperties": false,
+        "description": "Идентификатор, данные контакта, оформление и время создания и изменения визитки.",
+        "oneOf": [
+          {
+            "type": "object",
+            "required": [
+              "full_name"
+            ],
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "person"
+                ]
+              },
+              "full_name": {
+                "type": "string",
+                "pattern": "\\S",
+                "minLength": 1
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "kind",
+              "company"
+            ],
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "company"
+                ]
+              },
+              "company": {
+                "type": "string",
+                "pattern": "\\S",
+                "minLength": 1
+              }
+            }
+          }
+        ]
+      },
+      "CardList": {
+        "type": "object",
+        "required": [
+          "cards"
+        ],
+        "properties": {
+          "cards": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Card"
+            },
+            "description": "Контакты из коллекции от новых к старым, без личной визитки."
+          },
+          "personal_card": {
+            "$ref": "#/components/schemas/Card"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Error": {
+        "type": "object",
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "type": "object",
+            "required": [
+              "code",
+              "message"
+            ],
+            "properties": {
+              "code": {
+                "type": "string",
+                "description": "Стабильный код для клиента.",
+                "enum": [
+                  "body_too_large",
+                  "card_not_found",
+                  "email_taken",
+                  "internal_error",
+                  "invalid_input",
+                  "invalid_password",
+                  "invalid_recovery_code",
+                  "method_not_allowed",
+                  "not_found",
+                  "rate_limited",
+                  "recovery_code_exists",
+                  "unauthorized",
+                  "unsupported_media_type",
+                  "card_changed",
+                  "stack_name_taken",
+                  "stack_not_found",
+                  "protected_stack",
+                  "personal_card_exists",
+                  "card_id_conflict",
+                  "photo_not_found"
+                ]
+              },
+              "message": {
+                "type": "string",
+                "description": "Пояснение для пользователя."
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "additionalProperties": false
+      },
+      "RecoveryCode": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Z2-7]{24}$",
+            "description": "Одноразовый резервный код. Сохраните его при получении."
+          }
+        }
+      },
+      "PasswordReset": {
+        "type": "object",
+        "required": [
+          "email",
+          "password",
+          "code"
+        ],
+        "properties": {
+          "email": {
+            "type": "string",
+            "description": "Адрес аккаунта с доменом из двух или более частей. До 254 байт UTF-8. Сервер удаляет крайние пробелы и приводит адрес к нижнему регистру.",
+            "format": "email",
+            "maxLength": 254
+          },
+          "password": {
+            "type": "string",
+            "description": "От 8 до 72 байт UTF-8. Нужен хотя бы один непробельный символ. Пробелы сохраняются, управляющие символы запрещены.",
+            "format": "password",
+            "writeOnly": true,
+            "pattern": "\\S",
+            "maxLength": 72
+          },
+          "code": {
+            "type": "string",
+            "writeOnly": true,
+            "description": "Сохранённый код из 24 символов. Регистр букв, пробелы и дефисы можно не учитывать."
+          }
+        },
+        "additionalProperties": false
+      },
+      "RecoveryRequest": {
+        "type": "object",
+        "required": [
+          "email",
+          "password"
+        ],
+        "properties": {
+          "email": {
+            "type": "string",
+            "description": "Адрес аккаунта с доменом из двух или более частей. До 254 байт UTF-8. Сервер удаляет крайние пробелы и приводит адрес к нижнему регистру.",
+            "format": "email",
+            "maxLength": 254
+          },
+          "password": {
+            "type": "string",
+            "description": "От 8 до 72 байт UTF-8. Нужен хотя бы один непробельный символ. Пробелы сохраняются, управляющие символы запрещены.",
+            "format": "password",
+            "writeOnly": true,
+            "pattern": "\\S",
+            "maxLength": 72
+          },
+          "replace": {
+            "type": "boolean",
+            "default": false,
+            "description": "Передайте true, если владелец подтвердил замену действующего кода."
+          }
+        },
+        "additionalProperties": false
+      },
+      "RecoveryStatus": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "has_code"
+        ],
+        "properties": {
+          "has_code": {
+            "type": "boolean",
+            "description": "У владельца есть действующий резервный код."
+          }
+        }
+      },
+      "PasswordChange": {
+        "type": "object",
+        "required": [
+          "email",
+          "password",
+          "new_password"
+        ],
+        "properties": {
+          "email": {
+            "type": "string",
+            "description": "Адрес аккаунта с доменом из двух или более частей. До 254 байт UTF-8. Сервер удаляет крайние пробелы и приводит адрес к нижнему регистру.",
+            "format": "email",
+            "maxLength": 254
+          },
+          "password": {
+            "type": "string",
+            "description": "От 8 до 72 байт UTF-8. Нужен хотя бы один непробельный символ. Пробелы сохраняются, управляющие символы запрещены.",
+            "format": "password",
+            "writeOnly": true,
+            "pattern": "\\S",
+            "maxLength": 72
+          },
+          "new_password": {
+            "type": "string",
+            "description": "От 8 до 72 байт UTF-8. Нужен хотя бы один непробельный символ. Пробелы сохраняются, управляющие символы запрещены.",
+            "format": "password",
+            "writeOnly": true,
+            "pattern": "\\S",
+            "maxLength": 72
+          }
+        },
+        "additionalProperties": false
+      },
+      "CreateStack": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60,
+            "description": "От 1 до 60 символов без управляющих символов. Пробелы по краям удаляются. Название уникально для владельца без учёта регистра. «Избранное», «Все визитки», «Ближайшие дни рождения» и «Недавно просмотренные» зарезервированы."
+          },
+          "card_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "UUID своей визитки, которую нужно сразу добавить. Если пропустить поле, стопка будет пустой."
+          }
+        }
+      },
+      "RenameStack": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60,
+            "description": "От 1 до 60 символов без управляющих символов. Пробелы по краям удаляются. Название уникально для владельца без учёта регистра. «Избранное», «Все визитки», «Ближайшие дни рождения» и «Недавно просмотренные» зарезервированы."
+          }
+        }
+      },
+      "Stack": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "is_favorites",
+          "card_ids"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "is_favorites": {
+            "type": "boolean",
+            "description": "Системная стопка «Избранное»."
+          },
+          "card_ids": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        }
+      },
+      "StackList": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "stacks"
+        ],
+        "properties": {
+          "stacks": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "$ref": "#/components/schemas/Stack"
+            }
+          }
+        }
+      },
+      "CardMerge": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "person",
+              "company"
+            ],
+            "default": "person",
+            "description": "Тип визитки. У человека заголовком служит имя, у компании — название."
+          },
+          "full_name": {
+            "type": "string",
+            "description": "Имя человека или необязательное контактное лицо компании.",
+            "maxLength": 120
+          },
+          "company": {
+            "type": "string",
+            "description": "Название компании или необязательное место работы человека.",
+            "maxLength": 120,
+            "default": ""
+          },
+          "position": {
+            "type": "string",
+            "description": "Необязательное поле. Должность.",
+            "maxLength": 120,
+            "default": ""
+          },
+          "phone": {
+            "type": "string",
+            "description": "Необязательное поле. Номер с сохранением плюса, пробелов и ведущих нулей.",
+            "maxLength": 32,
+            "default": ""
+          },
+          "email": {
+            "type": "string",
+            "description": "Необязательное поле. Почта контакта до 254 байт UTF-8 или пустая строка. Может повторяться.",
+            "maxLength": 254,
+            "default": ""
+          },
+          "url": {
+            "type": "string",
+            "description": "Ссылка HTTP или HTTPS с хостом без учётных данных, пробелов и обратной косой черты. В адресе хоста символ % запрещён. В пути, запросе и фрагменте за % обязательны две шестнадцатеричные цифры. Порт указывают десятичными цифрами от 0 до 65535. В квадратных скобках допустим только адрес IPv6. Приложение и сервер дополнительно проверяют его разбор.",
+            "maxLength": 2048,
+            "pattern": "^(?:[Hh][Tt][Tt][Pp][Ss]?://(?:[^\\s/?#@%\\\\:\\[\\]{}|^\\x60\"<>]+|\\[[0-9A-Fa-f]*:[0-9A-Fa-f]*:[0-9A-Fa-f:.]*\\])(?::0*(?:[0-9]{0,4}|[1-5][0-9]{4}|6[0-4][0-9]{3}|65[0-4][0-9]{2}|655[0-2][0-9]|6553[0-5]))?(?:[/?#](?:[^\\s%\\\\]|%[0-9A-Fa-f]{2})*)?)?$",
+            "default": ""
+          },
+          "address": {
+            "type": "string",
+            "description": "Почтовый или фактический адрес одной строкой.",
+            "maxLength": 512,
+            "default": ""
+          },
+          "birthday": {
+            "type": "string",
+            "description": "Дата рождения в формате ГГГГ-ММ-ДД, не позднее текущего дня по UTC. Пустая строка означает, что дата не задана.",
+            "maxLength": 10,
+            "pattern": "^(?:[0-9]{4}-[0-9]{2}-[0-9]{2})?$",
+            "default": ""
+          },
+          "social_profile": {
+            "type": "string",
+            "description": "Профили в соцсетях, например 1:@anna,5:https://vk.com/anna. Поддерживаются прежние записи без кода сервиса.",
+            "maxLength": 512,
+            "default": ""
+          },
+          "messenger": {
+            "type": "string",
+            "description": "Контакты в мессенджерах, например 1:https://t.me/anna,4:anna_art. Поддерживаются прежние записи без кода сервиса.",
+            "maxLength": 512,
+            "default": ""
+          },
+          "notes": {
+            "type": "string",
+            "description": "Заметки. Разрешены переносы строк, CRLF и CR приводятся к LF.",
+            "maxLength": 2000,
+            "default": ""
+          },
+          "icon": {
+            "$ref": "#/components/schemas/CardInput/properties/icon"
+          },
+          "color": {
+            "type": "string",
+            "description": "Основной цвет #RRGGBB. Пустая строка сохраняет автоматический выбор по UUID.",
+            "pattern": "^(#[0-9a-fA-F]{6})?$",
+            "default": ""
+          },
+          "pattern": {
+            "$ref": "#/components/schemas/CardInput/properties/pattern"
+          },
+          "finish": {
+            "$ref": "#/components/schemas/CardInput/properties/finish"
+          },
+          "show_contacts": {
+            "type": "boolean",
+            "description": "Показ телефона и почты на лицевой стороне по настройкам визитки. Общая настройка показа на устройстве имеет приоритет. В деталях доступны оба заполненных поля.",
+            "default": false
+          },
+          "duplicate_id": {
+            "type": "string",
+            "format": "uuid",
+            "example": "f2e42598-4589-4202-9b01-76cf355ef83d"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-12-19T10:05:00Z"
+          },
+          "duplicate_updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-12-19T10:06:00Z"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Итоговые поля визитки и версии двух исходных записей одного типа.",
+        "oneOf": [
+          {
+            "type": "object",
+            "required": [
+              "full_name"
+            ],
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "person"
+                ]
+              },
+              "full_name": {
+                "type": "string",
+                "pattern": "\\S",
+                "minLength": 1
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "kind",
+              "company"
+            ],
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "company"
+                ]
+              },
+              "company": {
+                "type": "string",
+                "pattern": "\\S",
+                "minLength": 1
+              }
+            }
+          }
+        ],
+        "required": [
+          "duplicate_id",
+          "updated_at",
+          "duplicate_updated_at"
+        ]
+      },
+      "CardCreate": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "UUID версии 4. Клиент создаёт его один раз до отправки POST. При повторе сохраняйте id.",
+            "format": "uuid",
+            "example": "13ab9898-a907-4af5-8b0b-9c3f20ed1f67",
+            "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89aAbB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/CardInput/properties/kind"
+          },
+          "full_name": {
+            "$ref": "#/components/schemas/CardInput/properties/full_name"
+          },
+          "company": {
+            "$ref": "#/components/schemas/CardInput/properties/company"
+          },
+          "position": {
+            "$ref": "#/components/schemas/CardInput/properties/position"
+          },
+          "phone": {
+            "$ref": "#/components/schemas/CardInput/properties/phone"
+          },
+          "email": {
+            "$ref": "#/components/schemas/CardInput/properties/email"
+          },
+          "url": {
+            "$ref": "#/components/schemas/CardInput/properties/url"
+          },
+          "address": {
+            "$ref": "#/components/schemas/CardInput/properties/address"
+          },
+          "birthday": {
+            "$ref": "#/components/schemas/CardInput/properties/birthday"
+          },
+          "social_profile": {
+            "$ref": "#/components/schemas/CardInput/properties/social_profile"
+          },
+          "messenger": {
+            "$ref": "#/components/schemas/CardInput/properties/messenger"
+          },
+          "notes": {
+            "$ref": "#/components/schemas/CardInput/properties/notes"
+          },
+          "icon": {
+            "$ref": "#/components/schemas/CardInput/properties/icon"
+          },
+          "color": {
+            "$ref": "#/components/schemas/CardInput/properties/color"
+          },
+          "pattern": {
+            "$ref": "#/components/schemas/CardInput/properties/pattern"
+          },
+          "finish": {
+            "$ref": "#/components/schemas/CardInput/properties/finish"
+          },
+          "show_contacts": {
+            "$ref": "#/components/schemas/CardInput/properties/show_contacts"
+          },
+          "is_personal": {
+            "type": "boolean",
+            "default": false,
+            "description": "Сохранить в профиле владельца отдельно от коллекции."
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "id"
+        ],
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/CardInput"
+          }
+        ]
+      },
+      "CardUpdate": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "person",
+              "company"
+            ],
+            "default": "person",
+            "description": "Тип визитки. У человека заголовком служит имя, у компании — название."
+          },
+          "full_name": {
+            "type": "string",
+            "description": "Имя человека или необязательное контактное лицо компании.",
+            "maxLength": 120
+          },
+          "company": {
+            "type": "string",
+            "description": "Название компании или необязательное место работы человека.",
+            "maxLength": 120,
+            "default": ""
+          },
+          "position": {
+            "type": "string",
+            "description": "Необязательное поле. Должность.",
+            "maxLength": 120,
+            "default": ""
+          },
+          "phone": {
+            "type": "string",
+            "description": "Необязательное поле. Номер с сохранением плюса, пробелов и ведущих нулей.",
+            "maxLength": 32,
+            "default": ""
+          },
+          "email": {
+            "type": "string",
+            "description": "Необязательное поле. Почта контакта до 254 байт UTF-8 или пустая строка. Может повторяться.",
+            "maxLength": 254,
+            "default": ""
+          },
+          "url": {
+            "type": "string",
+            "description": "Ссылка HTTP или HTTPS с хостом без учётных данных, пробелов и обратной косой черты. В адресе хоста символ % запрещён. В пути, запросе и фрагменте за % обязательны две шестнадцатеричные цифры. Порт указывают десятичными цифрами от 0 до 65535. В квадратных скобках допустим только адрес IPv6. Приложение и сервер дополнительно проверяют его разбор.",
+            "maxLength": 2048,
+            "pattern": "^(?:[Hh][Tt][Tt][Pp][Ss]?://(?:[^\\s/?#@%\\\\:\\[\\]{}|^\\x60\"<>]+|\\[[0-9A-Fa-f]*:[0-9A-Fa-f]*:[0-9A-Fa-f:.]*\\])(?::0*(?:[0-9]{0,4}|[1-5][0-9]{4}|6[0-4][0-9]{3}|65[0-4][0-9]{2}|655[0-2][0-9]|6553[0-5]))?(?:[/?#](?:[^\\s%\\\\]|%[0-9A-Fa-f]{2})*)?)?$",
+            "default": ""
+          },
+          "address": {
+            "type": "string",
+            "description": "Почтовый или фактический адрес одной строкой.",
+            "maxLength": 512,
+            "default": ""
+          },
+          "birthday": {
+            "type": "string",
+            "description": "Дата рождения в формате ГГГГ-ММ-ДД, не позднее текущего дня по UTC. Пустая строка означает, что дата не задана.",
+            "maxLength": 10,
+            "pattern": "^(?:[0-9]{4}-[0-9]{2}-[0-9]{2})?$",
+            "default": ""
+          },
+          "social_profile": {
+            "type": "string",
+            "description": "Профили в соцсетях, например 1:@anna,5:https://vk.com/anna. Поддерживаются прежние записи без кода сервиса.",
+            "maxLength": 512,
+            "default": ""
+          },
+          "messenger": {
+            "type": "string",
+            "description": "Контакты в мессенджерах, например 1:https://t.me/anna,4:anna_art. Поддерживаются прежние записи без кода сервиса.",
+            "maxLength": 512,
+            "default": ""
+          },
+          "notes": {
+            "type": "string",
+            "description": "Заметки. Разрешены переносы строк, CRLF и CR приводятся к LF.",
+            "maxLength": 2000,
+            "default": ""
+          },
+          "icon": {
+            "$ref": "#/components/schemas/CardInput/properties/icon"
+          },
+          "color": {
+            "type": "string",
+            "description": "Основной цвет #RRGGBB. Пустая строка сохраняет автоматический выбор по UUID.",
+            "pattern": "^(#[0-9a-fA-F]{6})?$",
+            "default": ""
+          },
+          "pattern": {
+            "$ref": "#/components/schemas/CardInput/properties/pattern"
+          },
+          "finish": {
+            "$ref": "#/components/schemas/CardInput/properties/finish"
+          },
+          "show_contacts": {
+            "type": "boolean",
+            "description": "Показ телефона и почты на лицевой стороне по настройкам визитки. Общая настройка показа на устройстве имеет приоритет. В деталях доступны оба заполненных поля.",
+            "default": false
+          },
+          "expected_updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Значение updated_at при открытии редактора. Приложение передаёт его для защиты от записи поверх чужих правок."
+          }
+        },
+        "additionalProperties": false,
+        "description": "Для POST и PUT при kind=person обязательно имя full_name, при kind=company — название company. Если kind пропущен, используется person. Сервер удаляет пробелы по краям строк. При PUT пропущенные поля получают значения по умолчанию.",
+        "oneOf": [
+          {
+            "type": "object",
+            "required": [
+              "full_name"
+            ],
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "person"
+                ]
+              },
+              "full_name": {
+                "type": "string",
+                "pattern": "\\S",
+                "minLength": 1
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "kind",
+              "company"
+            ],
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "company"
+                ]
+              },
+              "company": {
+                "type": "string",
+                "pattern": "\\S",
+                "minLength": 1
+              }
+            }
+          }
+        ]
+      }
+    },
+    "responses": {
+      "InvalidInput": {
+        "description": "Некорректный JSON или значение поля. Для операций по ID также проверьте формат UUID.",
+        "headers": {
+          "Cache-Control": {
+            "$ref": "#/components/headers/NoStore"
+          },
+          "X-Content-Type-Options": {
+            "$ref": "#/components/headers/NoSniff"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "example": {
+              "error": {
+                "code": "invalid_input",
+                "message": "Передайте один корректный JSON-объект"
+              }
+            }
+          }
+        }
+      },
+      "BadId": {
+        "description": "В пути указан некорректный UUID.",
+        "headers": {
+          "Cache-Control": {
+            "$ref": "#/components/headers/NoStore"
+          },
+          "X-Content-Type-Options": {
+            "$ref": "#/components/headers/NoSniff"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "example": {
+              "error": {
+                "code": "invalid_input",
+                "message": "Некорректный идентификатор визитки"
+              }
+            }
+          }
+        }
+      },
+      "Unauthorized": {
+        "description": "Токен отсутствует, недействителен, отозван или истёк.",
+        "headers": {
+          "Cache-Control": {
+            "$ref": "#/components/headers/NoStore"
+          },
+          "WWW-Authenticate": {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "Bearer"
+              ]
+            }
+          },
+          "X-Content-Type-Options": {
+            "$ref": "#/components/headers/NoSniff"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "example": {
+              "error": {
+                "code": "unauthorized",
+                "message": "Войдите в аккаунт"
+              }
+            }
+          }
+        }
+      },
+      "InvalidCredentials": {
+        "description": "Почта не зарегистрирована или пароль неверен.",
+        "headers": {
+          "Cache-Control": {
+            "$ref": "#/components/headers/NoStore"
+          },
+          "WWW-Authenticate": {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "Bearer"
+              ]
+            }
+          },
+          "X-Content-Type-Options": {
+            "$ref": "#/components/headers/NoSniff"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "example": {
+              "error": {
+                "code": "unauthorized",
+                "message": "Неверный email или пароль"
+              }
+            }
+          }
+        }
+      },
+      "MissingCard": {
+        "description": "Запись отсутствует или принадлежит другому пользователю.",
+        "headers": {
+          "Cache-Control": {
+            "$ref": "#/components/headers/NoStore"
+          },
+          "X-Content-Type-Options": {
+            "$ref": "#/components/headers/NoSniff"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "example": {
+              "error": {
+                "code": "card_not_found",
+                "message": "Визитка не найдена"
+              }
+            }
+          }
+        }
+      },
+      "EmailTaken": {
+        "description": "Указанная почта занята. Можно перейти ко входу.",
+        "headers": {
+          "Cache-Control": {
+            "$ref": "#/components/headers/NoStore"
+          },
+          "X-Content-Type-Options": {
+            "$ref": "#/components/headers/NoSniff"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "example": {
+              "error": {
+                "code": "email_taken",
+                "message": "Этот email уже зарегистрирован"
+              }
+            }
+          }
+        }
+      },
+      "TooLarge": {
+        "description": "Лимит тела запроса для стопок составляет 2048 байт, для запросов с паролем 8192 байта, для полей визитки 32768 байт.",
+        "headers": {
+          "Cache-Control": {
+            "$ref": "#/components/headers/NoStore"
+          },
+          "X-Content-Type-Options": {
+            "$ref": "#/components/headers/NoSniff"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "example": {
+              "error": {
+                "code": "body_too_large",
+                "message": "Слишком большой запрос"
+              }
+            }
+          }
+        }
+      },
+      "UnsupportedType": {
+        "description": "Отсутствует или не подходит Content-Type.",
+        "headers": {
+          "Cache-Control": {
+            "$ref": "#/components/headers/NoStore"
+          },
+          "X-Content-Type-Options": {
+            "$ref": "#/components/headers/NoSniff"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "example": {
+              "error": {
+                "code": "unsupported_media_type",
+                "message": "Ожидается Content-Type: application/json"
+              }
+            }
+          }
+        }
+      },
+      "RateLimited": {
+        "description": "Сеть исчерпала 20 попыток за минуту или запрос поступил из новой сети, когда сервер уже учёл 4096 сетей. Retry-After указывает время ожидания в секундах.",
+        "headers": {
+          "Cache-Control": {
+            "$ref": "#/components/headers/NoStore"
+          },
+          "Retry-After": {
+            "description": "Через сколько секунд можно повторить попытку.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 60
+            },
+            "example": 15
+          },
+          "X-Content-Type-Options": {
+            "$ref": "#/components/headers/NoSniff"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "example": {
+              "error": {
+                "code": "rate_limited",
+                "message": "Слишком много попыток. Повторите позже"
+              }
+            }
+          }
+        }
+      },
+      "Failure": {
+        "description": "Внутренняя ошибка сервера.",
+        "headers": {
+          "Cache-Control": {
+            "$ref": "#/components/headers/NoStore"
+          },
+          "X-Content-Type-Options": {
+            "$ref": "#/components/headers/NoSniff"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "example": {
+              "error": {
+                "code": "internal_error",
+                "message": "Не удалось выполнить запрос"
+              }
+            }
+          }
+        }
+      },
+      "MissingStack": {
+        "description": "Стопка отсутствует или принадлежит другому пользователю.",
+        "headers": {
+          "Cache-Control": {
+            "$ref": "#/components/headers/NoStore"
+          },
+          "X-Content-Type-Options": {
+            "$ref": "#/components/headers/NoSniff"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "example": {
+              "error": {
+                "code": "stack_not_found",
+                "message": "Стопка не найдена"
+              }
+            }
+          }
+        }
+      },
+      "ProtectedStack": {
+        "description": "Избранное нельзя переименовать или удалить",
+        "headers": {
+          "Cache-Control": {
+            "$ref": "#/components/headers/NoStore"
+          },
+          "X-Content-Type-Options": {
+            "$ref": "#/components/headers/NoSniff"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "example": {
+              "error": {
+                "code": "protected_stack",
+                "message": "Избранное нельзя переименовать или удалить"
+              }
+            }
+          }
+        }
+      },
+      "StackNameTaken": {
+        "description": "Название занято или зарезервировано. Регистр букв не учитывается.",
+        "headers": {
+          "Cache-Control": {
+            "$ref": "#/components/headers/NoStore"
+          },
+          "X-Content-Type-Options": {
+            "$ref": "#/components/headers/NoSniff"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "example": {
+              "error": {
+                "code": "stack_name_taken",
+                "message": "Стопка с таким названием уже есть"
+              }
+            }
+          }
+        }
+      },
+      "MissingStackOrCard": {
+        "description": "Один из UUID чужой или отсутствует. Возможны stack_not_found и card_not_found.",
+        "headers": {
+          "Cache-Control": {
+            "$ref": "#/components/headers/NoStore"
+          },
+          "X-Content-Type-Options": {
+            "$ref": "#/components/headers/NoSniff"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "example": {
+              "error": {
+                "code": "stack_not_found",
+                "message": "Стопка не найдена"
+              }
+            }
+          }
+        }
+      },
+      "BadStackId": {
+        "description": "Некорректный UUID стопки в пути.",
+        "headers": {
+          "Cache-Control": {
+            "$ref": "#/components/headers/NoStore"
+          },
+          "X-Content-Type-Options": {
+            "$ref": "#/components/headers/NoSniff"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "example": {
+              "error": {
+                "code": "invalid_input",
+                "message": "Некорректный идентификатор стопки"
+              }
+            }
+          }
+        }
+      },
+      "BadMembershipId": {
+        "description": "Ошибка в UUID стопки или визитки. Сначала проверяется идентификатор стопки.",
+        "headers": {
+          "Cache-Control": {
+            "$ref": "#/components/headers/NoStore"
+          },
+          "X-Content-Type-Options": {
+            "$ref": "#/components/headers/NoSniff"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "examples": {
+              "stackId": {
+                "value": {
+                  "error": {
+                    "code": "invalid_input",
+                    "message": "Некорректный идентификатор стопки"
+                  }
+                }
+              },
+              "id": {
+                "value": {
+                  "error": {
+                    "code": "invalid_input",
+                    "message": "Некорректный идентификатор визитки"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "BadPhotoDelete": {
+        "description": "Некорректный UUID визитки или заголовок X-Expected-Photo-Version.",
+        "headers": {
+          "Cache-Control": {
+            "$ref": "#/components/headers/NoStore"
+          },
+          "X-Content-Type-Options": {
+            "$ref": "#/components/headers/NoSniff"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "examples": {
+              "invalidId": {
+                "value": {
+                  "error": {
+                    "code": "invalid_input",
+                    "message": "Некорректный идентификатор визитки"
+                  }
+                }
+              },
+              "invalidPhotoVersion": {
+                "value": {
+                  "error": {
+                    "code": "invalid_input",
+                    "message": "Некорректная версия фотографии"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "PhotoChanged": {
+        "description": "Фото изменилось после открытия формы. Сервер сохранил текущий снимок без изменений.",
+        "headers": {
+          "Cache-Control": {
+            "$ref": "#/components/headers/NoStore"
+          },
+          "X-Content-Type-Options": {
+            "$ref": "#/components/headers/NoSniff"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "example": {
+              "error": {
+                "code": "card_changed",
+                "message": "Фото изменилось. Обновите список и откройте визитку заново"
+              }
+            }
+          }
+        }
+      }
+    },
+    "parameters": {
+      "ExpectedPhotoVersion": {
+        "name": "X-Expected-Photo-Version",
+        "in": "header",
+        "required": false,
+        "description": "Передайте photo_version, которую видели при открытии формы. Без заголовка сервер ожидает отсутствие снимка. Если требуемый результат уже достигнут, повтор вернёт 200 без изменения updated_at.",
+        "schema": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "headers": {
+      "NoStore": {
+        "description": "Ответ нельзя сохранять в HTTP-кеше.",
+        "schema": {
+          "type": "string",
+          "enum": [
+            "no-store"
+          ]
+        }
+      },
+      "NoSniff": {
+        "description": "Браузер должен соблюдать тип содержимого из Content-Type.",
+        "schema": {
+          "type": "string",
+          "enum": [
+            "nosniff"
+          ]
+        }
+      }
+    }
+  }
+}

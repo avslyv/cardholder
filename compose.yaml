@@ -1,0 +1,31 @@
+name: kartholder
+
+services:
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_DB: kartholder
+      POSTGRES_USER: kartholder
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-local-dev-only}
+    ports:
+      - "127.0.0.1:${DB_PORT:-5432}:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "kartholder", "-d", "kartholder"]
+      interval: 2s
+      timeout: 2s
+      retries: 20
+
+  api:
+    build: ./backend
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://kartholder:${POSTGRES_PASSWORD:-local-dev-only}@db:5432/kartholder?sslmode=disable
+    ports:
+      - "127.0.0.1:${API_PORT:-18080}:8080"
+
+volumes:
+  postgres-data:
