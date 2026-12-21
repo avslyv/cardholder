@@ -9,8 +9,7 @@ on:
         type: string
         required: false
 
-permissions:
-  contents: read
+permissions: {}
 
 concurrency:
   group: demo-production
@@ -20,11 +19,13 @@ jobs:
   build:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
-    outputs:
-      tag: ${{ steps.version.outputs.tag }}
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0
+          filter: blob:none
           persist-credentials: false
       - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
         with:
@@ -56,36 +57,11 @@ jobs:
             exit 1
           fi
           echo "tag=v$version" >> "$GITHUB_OUTPUT"
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: demo
-          path: |
-            mobile/build/web/
-            !mobile/build/web/**/*.map
-          if-no-files-found: error
-          retention-days: 7
-
-  deploy:
-    name: Publish tag and demo branch
-    needs: build
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          # Get tag and branch history without downloading old demo assets.
-          fetch-depth: 0
-          filter: blob:none
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: demo
-          path: ${{ runner.temp }}/site/public
       - name: Tag the source and publish the static site together
         shell: bash
         env:
-          TAG: ${{ needs.build.outputs.tag }}
+          TAG: ${{ steps.version.outputs.tag }}
+          GH_TOKEN: ${{ github.token }}
           GIT_AUTHOR_NAME: ${{ github.actor }}
           GIT_AUTHOR_EMAIL: ${{ github.actor_id }}+${{ github.actor }}@users.noreply.github.com
           GIT_COMMITTER_NAME: github-actions[bot]
@@ -102,6 +78,8 @@ jobs:
 
           # Use a fresh index so neither source files nor stale assets enter the site.
           site="$RUNNER_TEMP/site"
+          mkdir -p "$site/public"
+          rsync -r --exclude='.*' --exclude='*.map' mobile/build/web/ "$site/public/"
           test -s "$site/public/index.html"
           cp vercel.json "$site/"
           export GIT_INDEX_FILE="$RUNNER_TEMP/demo.index"
@@ -111,7 +89,8 @@ jobs:
             args+=(-p refs/remotes/origin/demo)
           fi
           commit=$(git commit-tree "$(git write-tree)" "${args[@]}")
-          git push --atomic origin "$ref" "$commit:refs/heads/demo"
+          git -c credential.helper= -c 'credential.helper=!gh auth git-credential' \
+            push --atomic origin "$ref" "$commit:refs/heads/demo"
 
           repo="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
           echo "[$TAG]($repo/tree/$TAG) · [Published to demo]($repo/commit/$commit)" >> "$GITHUB_STEP_SUMMARY"
